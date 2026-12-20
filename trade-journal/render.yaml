@@ -20,7 +20,7 @@ services:
         sync: false
       - key: RESET_EMAIL
         sync: false
-      - key: GMAIL_APP_PASSWORD
+      - key: RESEND_API_KEY
         sync: false
       # Free Render disks are wiped on restart, so trades must live in MongoDB.
       - key: MONGODB_URI

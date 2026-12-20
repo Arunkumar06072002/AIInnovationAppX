@@ -7,6 +7,7 @@ import ExcelJS from 'exceljs';
 import { groupBy, summarize } from '../public/calc.js';
 import { createApp } from '../src/app.js';
 import { createAuth } from '../src/auth.js';
+import { createResetSender } from '../src/mail.js';
 import { openFileStore, openMongoStore } from '../src/store.js';
 
 const PIN = '1357';
@@ -157,6 +158,33 @@ test('repeated wrong PINs are locked out', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = await call('POST', '/login', { pin: '1111' });
   assert.equal(last.status, 429);
+});
+
+test('the reset link is emailed, or logged when that fails', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'log', (text) => logged.push(text));
+  t.mock.method(console, 'error', () => {});
+  const sent = [];
+  const sender = (answer, apiKey = ' key ') => createResetSender({
+    email: 'owner@journal.test',
+    apiKey,
+    fetch: async (url, options) => { sent.push({ url, ...options }); return answer(); },
+  });
+  const link = 'http://journal.test/#reset=abc';
+
+  assert.equal(await sender(() => Response.json({ id: '1' }))(link), 'email');
+  assert.equal(sent[0].url, 'https://api.resend.com/emails');
+  assert.equal(sent[0].headers.Authorization, 'Bearer key');
+  const mail = JSON.parse(sent[0].body);
+  assert.deepEqual(mail.to, ['owner@journal.test']);
+  assert.ok(mail.text.includes(link) && mail.html.includes(link));
+  assert.equal(logged.length, 0, 'a link that was emailed is not logged');
+
+  assert.equal(await sender(() => Response.json({ message: 'no' }, { status: 403 }))(link), 'console');
+  assert.equal(await sender(() => { throw new Error('offline'); })(link), 'console');
+  assert.equal(logged.length, 2);
+  assert.equal(await sender(() => Response.json({}), '')(link), 'console');
+  assert.equal(sent.length, 3, 'nothing is sent without a key');
 });
 
 // Run with TEST_MONGODB_URI pointing at an empty throwaway database server.

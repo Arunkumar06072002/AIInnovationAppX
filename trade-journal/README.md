@@ -22,7 +22,8 @@ Open http://localhost:4500 and enter the PIN. Settings live in `.env` (see `.env
 
 `DEFAULT_PIN` works until the first reset. "Forgot or reset PIN" emails a link to `RESET_EMAIL`;
 opening it is the approval, and lets you choose a new PIN. The link works once, for 30 minutes.
-Sending needs `GMAIL_APP_PASSWORD`. Without it, the link is printed in the server window.
+Sending needs `RESEND_API_KEY`, a free key from a Resend account opened with the same address. Without
+it, or if sending fails, the link is printed in the server window (the Logs page on Render).
 Changing the PIN signs every device out.
 
 ## Use it on phones
@@ -30,7 +31,7 @@ Changing the PIN signs every device out.
 - **Same Wi-Fi**: set `HOST=0.0.0.0` in `.env`, restart, and open the "Same Wi-Fi" address it prints.
   This computer must stay on.
 - **Anywhere**: host it with `render.yaml` and a free MongoDB Atlas database. Render's free plan
-  may block outgoing email; if so, the reset link appears in the Render logs.
+  blocks normal email (SMTP), which is why the app sends through Resend's web API.
 
 To install it as an app, use the browser's "Install app" or "Add to Home screen". Phones only offer
 a full install over https, which hosting gives you; on Wi-Fi you get a home screen shortcut.
