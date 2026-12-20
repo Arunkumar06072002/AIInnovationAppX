@@ -97,8 +97,8 @@ dialog input:not([type=radio]), dialog select, .gate-card input { background: va
 }
 .top-row, .tabs, #panel { max-width: 920px; margin-inline: auto; }
 #panel { max-width: 960px; }
-.top-row { display: flex; align-items: center; justify-content: space-between; }
-.top h1 { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; letter-spacing: -.01em; }
+.top-row { display: flex; align-items: center; gap: 8px; }
+.top h1 { margin-right: auto; white-space: nowrap; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; letter-spacing: -.01em; }
 .top img { border-radius: 10px; }
 .tabs { width: calc(100% - 40px); margin-top: 10px; padding: 5px; display: flex; gap: 5px; background: var(--raised); border-radius: 20px; }
 .tabs button {
@@ -152,11 +152,14 @@ dialog input:not([type=radio]), dialog select, .gate-card input { background: va
 .day-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 18px 20px 12px; }
 .day-head h3 { font-size: 1.05rem; }
 .day-head p { width: 100%; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid var(--line); }
+.row:hover { background: var(--raised); }
+.bin { width: 46px; margin-right: 10px; padding: 0; display: grid; place-items: center; color: var(--soft); }
+.bin:hover { color: var(--loss); background: var(--loss-bg); }
 .call {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 0 14px;
-  width: 100%; padding: 12px 20px; text-align: left; border-radius: 0; border-top: 1px solid var(--line); font-weight: 500;
+  width: 100%; padding: 12px 10px 12px 20px; text-align: left; border-radius: 0; font-weight: 500;
 }
-.call:hover { background: var(--raised); }
 .call:focus-visible { outline-offset: -3px; border-radius: 22px; }
 .mark { grid-row: span 2; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: var(--raised); font-weight: 750; }
 .mark.gain { background: var(--gain-bg); }
@@ -194,6 +197,12 @@ legend { margin-bottom: 7px; font-weight: 650; font-size: .9rem; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; }
 #delete { margin-right: auto; }
 
+.dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#log-list { padding: 0; list-style: none; }
+#log-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; overflow-wrap: anywhere; }
+#log-list li + li { border-top: 1px solid var(--line); }
+#log-list p { grid-column: 1 / -1; }
+
 @media (max-width: 600px) {
   .top { padding-inline: 16px; }
   .tabs { width: calc(100% - 32px); }
@@ -207,7 +216,11 @@ legend { margin-bottom: 7px; font-weight: 650; font-size: .9rem; }
   #views { width: 100%; }
   #views button { flex: 1; padding-inline: 4px; }
   .toolbar select { flex: 1; }
-  .day-head, .call { padding-inline: 16px; }
+  .top button { padding-inline: 13px; }
+  .day-head { padding-inline: 16px; }
+  .call { grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 10px; padding-left: 16px; padding-right: 2px; }
+  .mark { width: 36px; height: 36px; }
+  .bin { margin-right: 4px; }
   th, td { padding: 13px 14px; }
   /* Opens as a sheet from the bottom, within reach of the thumb. */
   dialog { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; padding: 24px 18px calc(18px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 28px 28px 0 0; }

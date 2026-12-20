@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Trade journal</title>
+  <title>AI Day Wallet</title>
   <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   <main id="pin-view" class="gate" hidden>
     <form id="pin-form" class="gate-card">
       <img src="/icon-192.png" alt="" width="56" height="56">
-      <h1>Trade journal</h1>
+      <h1>AI Day Wallet</h1>
       <label>PIN
         <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="current-password" required title="4 to 8 digits">
       </label>
@@ -57,8 +57,9 @@
   <div id="app-view" hidden>
     <header class="top">
       <div class="top-row">
-        <h1><img src="/icon-192.png" alt="" width="32" height="32">Trade journal</h1>
-        <button type="button" class="secondary" id="lock">Lock</button>
+        <h1><img src="/icon-192.png" alt="" width="32" height="32">AI Day Wallet</h1>
+        <button type="button" class="secondary" id="log">Log</button>
+        <button type="button" class="secondary" id="logout">Log out</button>
       </div>
     </header>
     <div class="tabs" id="people" role="tablist" aria-label="Person"></div>
@@ -129,6 +130,32 @@
       </div>
     </form>
   </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <h2 id="delete-title">Delete this call?</h2>
+      <p id="delete-text"></p>
+      <p class="hint">It is removed from all totals. Its details stay in the log.</p>
+      <p class="message" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="secondary" data-close>Cancel</button>
+        <button class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="log-dialog" aria-labelledby="log-title">
+    <div class="dialog-head">
+      <h2 id="log-title">Activity log</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <p class="message" role="alert"></p>
+    <ul id="log-list"></ul>
+  </dialog>
+
+  <template id="bin">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>
+  </template>
 
   <dialog id="export-dialog" aria-labelledby="export-title">
     <form id="export-form">

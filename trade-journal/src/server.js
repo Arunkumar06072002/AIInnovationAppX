@@ -41,7 +41,7 @@ const auth = await createAuth(store, {
 
 const server = createApp(store, auth, { behindProxy: Boolean(RENDER) }).listen(port, HOST, (err) => {
   if (err) stop(`Could not start on port ${port}: ${err.message}`);
-  console.log(`Trade journal: ${localUrl}`);
+  console.log(`AI Day Wallet: ${localUrl}`);
   if (!onlyThisComputer && !RENDER) for (const url of wifiUrls) console.log(`Same Wi-Fi:    ${url}`);
   if (!RESET_EMAIL || !GMAIL_APP_PASSWORD) {
     console.log('Email is not set up, so PIN reset links will be printed here.');

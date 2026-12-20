@@ -50,6 +50,7 @@ test('anyone can check that the server is awake', async () => {
 test('data is private until the right PIN is given', async () => {
   assert.equal((await call('GET', '/trades')).status, 401);
   assert.equal((await call('GET', '/export/pdf?person=arun')).status, 401);
+  assert.equal((await call('GET', '/log')).status, 401);
   assert.equal((await call('POST', '/login', { pin: '0000' })).status, 401);
   const ok = await call('POST', '/login', { pin: PIN });
   assert.equal(ok.status, 200);
@@ -113,8 +114,15 @@ test('a call can be edited and deleted', async () => {
   const { trades } = await (await call('GET', '/trades')).json();
   const { id } = trades[0];
   assert.equal((await (await call('PUT', `/trades/${id}`, trade({ profit: 9 }))).json()).profit, 9);
+  assert.equal((await call('PUT', `/trades/${id}`, trade({ profit: 9 }))).status, 200, 'saved again unchanged');
   assert.equal((await call('DELETE', `/trades/${id}`)).status, 200);
   assert.equal((await call('DELETE', `/trades/${id}`)).status, 404);
+
+  const { log } = await (await call('GET', '/log')).json();
+  assert.deepEqual(log.map((l) => l.action), ['deleted', 'changed', 'added', 'added', 'added', 'added'], 'newest first');
+  assert.equal(log[0].before.id, id);
+  assert.equal(log[1].before.profit, trades[0].profit);
+  assert.equal(log[1].after.profit, 9);
 });
 
 test('a damaged file is reported, not overwritten', async () => {
@@ -158,10 +166,14 @@ test('MongoDB storage behaves the same', { skip: !process.env.TEST_MONGODB_URI }
     const t = { id: 'a1', ...trade(), createdAt: '2026-12-18T10:00:00.000Z' };
     assert.deepEqual(await store.insert(t), t);
     assert.deepEqual(await store.list(), [t]);
-    assert.deepEqual(await store.update('a1', { profit: 5 }), { ...t, profit: 5 });
+    assert.deepEqual(await store.update('a1', { profit: 5 }), { before: t, after: { ...t, profit: 5 } });
     assert.equal(await store.update('zz', { profit: 5 }), null);
-    assert.equal(await store.remove('a1'), true);
-    assert.equal(await store.remove('a1'), false);
+    assert.equal((await store.remove('a1')).id, 'a1');
+    assert.equal(await store.remove('a1'), null);
+    const entry = (at) => ({ at, action: 'deleted', before: t, after: null });
+    await store.addLog(entry('2026-12-18T10:00:00.000Z'));
+    await store.addLog(entry('2026-12-19T10:00:00.000Z'));
+    assert.deepEqual(await store.listLog(1), [entry('2026-12-19T10:00:00.000Z')]);
     assert.equal(await store.getSettings(), null);
     await store.saveSettings({ pinHash: 'x', reset: null });
     await store.saveSettings({ pinHash: 'y', reset: null });

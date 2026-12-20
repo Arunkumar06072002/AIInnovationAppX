@@ -1,4 +1,4 @@
-# Trade journal
+# AI Day Wallet
 
 A shared journal for Inita and Arun: every call, the amount invested, and the profit or loss.
 Works as a website and as an installable app.
@@ -41,6 +41,17 @@ Render's free plan stops the server after a quiet spell. The app still opens fro
 the device and shows a **Start server** button, then opens by itself once the server is up. The first
 visit on a new device has no saved copy, so Render shows its own loading page instead. A suspended or
 failed service can only be fixed in the Render dashboard.
+
+## Activity log
+
+**Log** shows the latest 200 entries added, changed or deleted. Everyone shares one PIN, so it shows
+whose entry it was, not who made the change.
+
+## Android app
+
+`android/build.sh` makes `AI-Day-Wallet.apk`, a small app that opens the live site. It needs the Android
+SDK and a JDK. Website updates show up in the app without reinstalling it. The signing key lives in
+`android/keys/`, which is not in git: keep it, because updates to the app must be signed with the same key.
 
 ## Data
 

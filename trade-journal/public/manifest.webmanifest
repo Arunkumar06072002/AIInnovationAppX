@@ -1,6 +1,6 @@
 {
-  "name": "Trade journal",
-  "short_name": "Trades",
+  "name": "AI Day Wallet",
+  "short_name": "AI Day Wallet",
   "description": "Shared calls, investment and profit journal",
   "start_url": "/",
   "display": "standalone",

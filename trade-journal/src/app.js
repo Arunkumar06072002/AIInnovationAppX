@@ -7,9 +7,19 @@ import { InputError, cleanTrade } from './validate.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, '..', 'public');
 const EXPORTS = { xlsx: toExcel, pdf: toPdf };
+const LOG_LIMIT = 200;
 const GONE = { error: 'This call was already deleted.' };
 
 export function createApp(store, auth, { behindProxy = false } = {}) {
+  /** The trade is already saved by now, so a log problem must not look like a failed save. */
+  async function record(action, { before = null, after = null }) {
+    try {
+      await store.addLog({ at: new Date().toISOString(), action, before, after });
+    } catch (err) {
+      console.error(`Could not write the activity log: ${err.message}`);
+    }
+  }
+
   const app = express();
   app.disable('x-powered-by');
   if (behindProxy) app.set('trust proxy', 1);
@@ -43,16 +53,25 @@ export function createApp(store, auth, { behindProxy = false } = {}) {
   });
   api.post('/trades', async (req, res) => {
     const trade = { id: randomUUID(), ...cleanTrade(req.body), createdAt: new Date().toISOString() };
-    res.status(201).json(await store.insert(trade));
+    await store.insert(trade);
+    await record('added', { after: trade });
+    res.status(201).json(trade);
   });
   api.put('/trades/:id', async (req, res) => {
-    const updated = await store.update(req.params.id, cleanTrade(req.body));
-    if (!updated) return res.status(404).json(GONE);
-    res.json(updated);
+    const fields = cleanTrade(req.body);
+    const change = await store.update(req.params.id, fields);
+    if (!change) return res.status(404).json(GONE);
+    if (Object.keys(fields).some((k) => change.before[k] !== fields[k])) await record('changed', change);
+    res.json(change.after);
   });
   api.delete('/trades/:id', async (req, res) => {
-    if (!(await store.remove(req.params.id))) return res.status(404).json(GONE);
+    const before = await store.remove(req.params.id);
+    if (!before) return res.status(404).json(GONE);
+    await record('deleted', { before });
     res.json({ ok: true });
+  });
+  api.get('/log', async (_req, res) => {
+    res.json({ log: await store.listLog(LOG_LIMIT) });
   });
 
   api.get('/export/:format', async (req, res) => {

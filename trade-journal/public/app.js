@@ -16,7 +16,8 @@ const state = {
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
 const money = (n) => rupees.format(n);
-const signed = (n) => `${n > 0 ? '+' : ''}${money(n)}`;
+// The invisible joiner keeps the sign and the amount on one line.
+const signed = (n) => `${n > 0 ? '+\u2060' : ''}${money(n)}`;
 const tone = (n) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -131,7 +132,7 @@ function render() {
 
   $('#report').replaceChildren(...(mine.length
     ? { day: dayView, month: monthView, total: totalView }[state.view](mine, all)
-    : [el('p', { className: 'sheet empty', textContent: 'No calls yet. Add the first one to start the journal.' })]));
+    : [el('p', { className: 'sheet empty', textContent: 'No calls yet. Add the first one to get started.' })]));
 }
 
 function fillMonths(select, months, selected) {
@@ -159,8 +160,11 @@ function callRow(t) {
     el('b', { textContent: `${money(t.invested)} invested` }),
     el('strong', { textContent: signed(t.profit), className: tone(t.profit) }),
     el('span', { className: 'hint', textContent: source + (t.note ? `. ${t.note}` : '') }));
-  row.dataset.id = t.id;
-  return row;
+  const remove = el('button', { type: 'button', className: 'bin', title: 'Delete this call', ariaLabel: `Delete the ${money(t.invested)} call` },
+    $('#bin').content.cloneNode(true));
+  const line = el('div', { className: 'row' }, row, remove);
+  line.dataset.id = t.id;
+  return line;
 }
 
 function monthView(trades) {
@@ -231,7 +235,7 @@ $('#month').addEventListener('change', (e) => {
   state.month = e.target.value;
   render();
 });
-$('#lock').addEventListener('click', async () => {
+$('#logout').addEventListener('click', async () => {
   try {
     await request('POST', '/logout');
     show('pin-view');
@@ -258,10 +262,10 @@ async function isAwake(timeoutMs) {
 function showServer(status) {
   const [title, text, button] = {
     asleep: navigator.onLine
-      ? ['The server is asleep', 'It switches off when nobody is using the journal. Your data is safe. Starting it takes about a minute.', 'Start server']
+      ? ['The server is asleep', 'It switches off when nobody is using the app. Your data is safe. Starting it takes about a minute.', 'Start server']
       : ['You are offline', 'Connect to the internet, then try again.', 'Try again'],
-    checking: ['Opening the journal', 'Connecting to the server…', ''],
-    starting: ['Starting the server', 'This can take about a minute. The journal opens by itself when it is ready.', 'Starting…'],
+    checking: ['Opening AI Day Wallet', 'Connecting to the server…', ''],
+    starting: ['Starting the server', 'This can take about a minute. The app opens by itself when it is ready.', 'Starting…'],
     failed: ['The server did not start', 'Check your internet connection and try again. If it keeps failing, the owner can check the service on Render.', 'Try again'],
   }[status];
   $('#server-title').textContent = title;
@@ -343,7 +347,6 @@ function openTrade(trade = null) {
   say(tradeForm, '');
   $('#trade-title').textContent = trade ? `Edit ${person}'s call` : `Add ${person}'s call`;
   $('#delete').hidden = !trade;
-  $('#delete').textContent = 'Delete';
 
   field.date.value = trade?.date ?? today();
   field.invested.value = trade?.invested ?? '';
@@ -377,7 +380,10 @@ function readTrade() {
 $('#add').addEventListener('click', () => openTrade());
 $('#report').addEventListener('click', (e) => {
   const row = e.target.closest('[data-id]');
-  if (row) openTrade(state.trades.find((t) => t.id === row.dataset.id));
+  if (!row || !e.target.closest('button')) return;
+  const trade = state.trades.find((t) => t.id === row.dataset.id);
+  if (e.target.closest('.bin')) openDelete(trade);
+  else openTrade(trade);
 });
 tradeForm.addEventListener('input', (e) => {
   if (e.target === field.newCapital) state.newMoneyTouched = true;
@@ -395,22 +401,79 @@ tradeForm.addEventListener('submit', (e) => {
     await refresh();
   });
 });
-$('#delete').addEventListener('click', (e) => {
-  if (e.target.textContent === 'Delete') {
-    e.target.textContent = 'Yes, delete';
-    say(tradeForm, 'Delete this call for good? This cannot be undone.');
-    return;
-  }
-  submit(tradeForm, async () => {
-    await request('DELETE', `/trades/${state.editing.id}`);
-    tradeDialog.close();
+$('#delete').addEventListener('click', () => {
+  tradeDialog.close();
+  openDelete(state.editing);
+});
+
+/* ---------- delete ---------- */
+
+const deleteDialog = $('#delete-dialog');
+const deleteForm = $('#delete-form');
+const nameOf = (id) => PEOPLE.find((p) => p.id === id)?.name ?? id;
+const describe = (t) => `${nameOf(t.person)}, ${formatPeriod(t.date)}: ${money(t.invested)} invested, ${signed(t.profit)}`;
+
+function openDelete(trade) {
+  say(deleteForm, '');
+  deleteForm.dataset.trade = trade.id;
+  $('#delete-text').textContent = describe(trade);
+  deleteDialog.showModal();
+}
+
+deleteForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  submit(deleteForm, async () => {
+    await request('DELETE', `/trades/${deleteForm.dataset.trade}`);
+    deleteDialog.close();
     await refresh();
   });
 });
+
+/* ---------- activity log ---------- */
+
+const logDialog = $('#log-dialog');
+const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const LOG_FIELDS = [
+  ['date', 'Date', formatPeriod],
+  ['invested', 'Invested', money],
+  ['newCapital', 'New money', money],
+  ['profit', 'Result', signed],
+  ['note', 'Note', (note) => note || 'none'],
+];
+
+function logItem({ at, action, before, after }) {
+  const title = { added: 'Added', changed: 'Changed', deleted: 'Deleted' }[action];
+  const changes = action === 'changed'
+    ? LOG_FIELDS.filter(([key]) => before[key] !== after[key]).map(([key, label, format]) => `${label}: ${format(before[key])} → ${format(after[key])}`)
+    : [];
+  return el('li', {},
+    el('b', { textContent: title, className: { added: 'gain', deleted: 'loss' }[action] ?? '' }),
+    el('time', { className: 'hint', dateTime: at, textContent: when.format(new Date(at)) }),
+    el('p', { textContent: describe(before ?? after) }),
+    ...changes.map((text) => el('p', { className: 'hint', textContent: text })));
+}
+
+$('#log').addEventListener('click', async () => {
+  const list = $('#log-list');
+  say(logDialog, '');
+  list.replaceChildren(el('li', { className: 'hint', textContent: 'Loading…' }));
+  logDialog.showModal();
+  try {
+    const { log } = await (await request('GET', '/log')).json();
+    list.replaceChildren(...(log.length
+      ? log.map(logItem)
+      : [el('li', { className: 'hint', textContent: 'Nothing yet. Calls you add, change or delete from now on appear here.' })]));
+  } catch (err) {
+    list.replaceChildren();
+    say(logDialog, err.message);
+  }
+});
+
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
 /* ---------- export ---------- */
 
+const IN_ANDROID_APP = navigator.userAgent.includes('AIDayWallet/');
 const exportDialog = $('#export-dialog');
 const exportForm = $('#export-form');
 exportForm.elements.person.append(...PEOPLE.map((p) => new Option(p.name, p.id)), new Option('Both', 'both'));
@@ -427,7 +490,14 @@ exportForm.addEventListener('submit', (e) => {
   submit(exportForm, async () => {
     const person = exportForm.elements.person.value;
     const month = exportForm.elements.month.value;
-    const res = await request('GET', `/export/${format}?${new URLSearchParams({ person, month })}`);
+    const path = `/export/${format}?${new URLSearchParams({ person, month })}`;
+    const res = await request('GET', path);
+    if (IN_ANDROID_APP) {
+      // The Android app cannot save a page-made file, so it downloads the address itself.
+      location.href = `/api${path}`;
+      exportDialog.close();
+      return;
+    }
     const url = URL.createObjectURL(await res.blob());
     el('a', { href: url, download: `trades-${person}-${month || 'all'}.${format}` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);

@@ -49,26 +49,31 @@ export async function openFileStore(dir) {
   await mkdir(dir, { recursive: true });
   const trades = await openJson(path.join(dir, 'trades.json'), []);
   const settings = await openJson(path.join(dir, 'settings.json'), null);
+  const log = await openJson(path.join(dir, 'log.json'), []);
 
   return {
     list: async () => trades.get(),
     insert: (trade) => trades.change((all) => ({ next: [...all, trade], result: trade })),
+    /** Resolves to { before, after }, or null if there is no such trade. */
     update: (id, fields) =>
       trades.change((all) => {
-        const old = all.find((t) => t.id === id);
-        if (!old) return { result: null };
-        const updated = { ...old, ...fields };
-        return { next: all.map((t) => (t.id === id ? updated : t)), result: updated };
+        const before = all.find((t) => t.id === id);
+        if (!before) return { result: null };
+        const after = { ...before, ...fields };
+        return { next: all.map((t) => (t.id === id ? after : t)), result: { before, after } };
       }),
+    /** Resolves to the deleted trade, or null if there is no such trade. */
     remove: (id) =>
-      trades.change((all) =>
-        all.some((t) => t.id === id)
-          ? { next: all.filter((t) => t.id !== id), result: true }
-          : { result: false },
-      ),
+      trades.change((all) => {
+        const old = all.find((t) => t.id === id);
+        return old ? { next: all.filter((t) => t !== old), result: old } : { result: null };
+      }),
+    addLog: (entry) => log.change((all) => ({ next: [...all, entry] })),
+    /** Newest first. */
+    listLog: async (limit) => log.get().slice(-limit).reverse(),
     getSettings: async () => settings.get(),
     saveSettings: (next) => settings.change(() => ({ next })),
-    close: () => Promise.all([trades.idle(), settings.idle()]),
+    close: () => Promise.all([trades.idle(), settings.idle(), log.idle()]),
   };
 }
 
@@ -78,6 +83,7 @@ export async function openMongoStore(uri) {
   const db = client.db('trade_journal');
   const trades = db.collection('trades');
   const settings = db.collection('settings');
+  const log = db.collection('log');
   const plain = (doc) => {
     if (!doc) return null;
     const { _id, ...rest } = doc;
@@ -89,9 +95,15 @@ export async function openMongoStore(uri) {
       await trades.insertOne({ _id: trade.id, ...trade });
       return trade;
     },
-    update: async (id, fields) =>
-      plain(await trades.findOneAndUpdate({ _id: id }, { $set: fields }, { returnDocument: 'after' })),
-    remove: async (id) => (await trades.deleteOne({ _id: id })).deletedCount === 1,
+    update: async (id, fields) => {
+      const before = plain(await trades.findOneAndUpdate({ _id: id }, { $set: fields }, { returnDocument: 'before' }));
+      return before && { before, after: { ...before, ...fields } };
+    },
+    remove: async (id) => plain(await trades.findOneAndDelete({ _id: id })),
+    addLog: async (entry) => {
+      await log.insertOne({ ...entry });
+    },
+    listLog: async (limit) => (await log.find().sort({ at: -1, _id: -1 }).limit(limit).toArray()).map(plain),
     getSettings: async () => plain(await settings.findOne({ _id: 'app' })),
     saveSettings: async (next) => {
       await settings.replaceOne({ _id: 'app' }, next, { upsert: true });

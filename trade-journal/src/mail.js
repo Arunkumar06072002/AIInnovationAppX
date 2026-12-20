@@ -20,12 +20,12 @@ export function createResetSender({ email, appPassword }) {
     if (transport) {
       try {
         await transport.sendMail({
-          from: { name: 'Trade journal', address: email },
+          from: { name: 'AI Day Wallet', address: email },
           to: email,
-          subject: 'Approve PIN change for your trade journal',
-          text: `Someone asked to change the trade journal PIN.\n\nTo approve it and choose a new PIN, open this link within 30 minutes:\n${link}\n\nIf this was not you or your partner, ignore this email. The PIN stays the same.`,
-          html: `<p>Someone asked to change the trade journal PIN.</p>
-<p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#1e3a34;color:#fff;border-radius:8px;text-decoration:none">Approve and change PIN</a></p>
+          subject: 'Approve PIN change for AI Day Wallet',
+          text: `Someone asked to change the AI Day Wallet PIN.\n\nTo approve it and choose a new PIN, open this link within 30 minutes:\n${link}\n\nIf this was not you or your partner, ignore this email. The PIN stays the same.`,
+          html: `<p>Someone asked to change the AI Day Wallet PIN.</p>
+<p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#2f55f5;color:#fff;border-radius:8px;text-decoration:none">Approve and change PIN</a></p>
 <p>The link works once, for 30 minutes.</p>
 <p>If this was not you or your partner, ignore this email. The PIN stays the same.</p>`,
         });

@@ -49,7 +49,7 @@ function buildReport(trades, people, month) {
   if (people.length > 1) totalColumns.push({ name: 'Both', summary: summarize(trades) });
 
   return {
-    heading: `Trade journal: ${people.map((p) => p.name).join(' and ')}`,
+    heading: `AI Day Wallet: ${people.map((p) => p.name).join(' and ')}`,
     period: month ? formatPeriod(month) : 'All dates',
     sections: [
       {
