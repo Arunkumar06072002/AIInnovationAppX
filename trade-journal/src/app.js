@@ -16,6 +16,7 @@ export function createApp(store, auth, { behindProxy = false } = {}) {
 
   app.use((_req, res, next) => {
     res.set({
+      'X-App': 'trade-journal', // lets the page tell our answers from the host's own pages
       'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
@@ -30,6 +31,7 @@ export function createApp(store, auth, { behindProxy = false } = {}) {
     next();
   });
   api.use(express.json({ limit: '10kb' }));
+  api.get('/health', (_req, res) => res.json({ ok: true }));
   api.post('/login', auth.login);
   api.post('/logout', auth.logout);
   api.post('/pin/forgot', auth.forgot);

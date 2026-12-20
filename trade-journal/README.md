@@ -35,6 +35,13 @@ Changing the PIN signs every device out.
 To install it as an app, use the browser's "Install app" or "Add to Home screen". Phones only offer
 a full install over https, which hosting gives you; on Wi-Fi you get a home screen shortcut.
 
+## When the server is asleep
+
+Render's free plan stops the server after a quiet spell. The app still opens from the copy saved on
+the device and shows a **Start server** button, then opens by itself once the server is up. The first
+visit on a new device has no saved copy, so Render shows its own loading page instead. A suspended or
+failed service can only be fixed in the Render dashboard.
+
 ## Data
 
 Saved in `data/` on this computer, or in MongoDB when `MONGODB_URI` is set. To back up, copy `data/`.

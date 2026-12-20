@@ -41,6 +41,12 @@ const trade = (over = {}) => ({
   invested: 20000, newCapital: 20000, profit: 4000, note: '', ...over,
 });
 
+test('anyone can check that the server is awake', async () => {
+  const res = await call('GET', '/health');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-app'), 'trade-journal');
+});
+
 test('data is private until the right PIN is given', async () => {
   assert.equal((await call('GET', '/trades')).status, 401);
   assert.equal((await call('GET', '/export/pdf?person=arun')).status, 401);

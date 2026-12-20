@@ -4,7 +4,7 @@ import { autoTable } from 'jspdf-autotable';
 import { PEOPLE, formatPeriod, groupBy, summarize } from '../public/calc.js';
 
 const nameOf = (id) => PEOPLE.find((p) => p.id === id).name;
-const INK = '1E3A34';
+const INK = '1F2F7A';
 const GREEN = '1B7A4B';
 const RED = 'B3372F';
 
@@ -189,7 +189,7 @@ export function toPdf(trades, people, month) {
       theme: 'grid',
       styles: { fontSize: 9, cellPadding: 1.8 },
       headStyles: { fillColor: rgb(INK) },
-      footStyles: { fillColor: [233, 238, 235], textColor: 20 },
+      footStyles: { fillColor: [235, 238, 248], textColor: 20 },
     });
     y = doc.lastAutoTable.finalY + 12;
   }

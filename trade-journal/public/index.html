@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Trade journal</title>
-  <meta name="theme-color" content="#1e3a34">
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
@@ -15,6 +16,7 @@
 <body>
   <main id="pin-view" class="gate" hidden>
     <form id="pin-form" class="gate-card">
+      <img src="/icon-192.png" alt="" width="56" height="56">
       <h1>Trade journal</h1>
       <label>PIN
         <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="current-password" required title="4 to 8 digits">
@@ -27,6 +29,7 @@
 
   <main id="reset-view" class="gate" hidden>
     <form id="reset-form" class="gate-card">
+      <img src="/icon-192.png" alt="" width="56" height="56">
       <h1>Choose a new PIN</h1>
       <label>New PIN
         <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="new-password" required title="4 to 8 digits">
@@ -40,14 +43,25 @@
     </form>
   </main>
 
+  <main id="server-view" class="gate" hidden>
+    <section class="gate-card" aria-live="polite">
+      <img src="/icon-192.png" alt="" width="56" height="56">
+      <h1 id="server-title"></h1>
+      <p class="hint" id="server-text"></p>
+      <div class="progress" id="server-progress" hidden><span></span></div>
+      <button type="button" class="primary" id="start-server"></button>
+      <a class="link" id="server-help" href="https://dashboard.render.com/" target="_blank" rel="noopener" hidden>Open Render dashboard</a>
+    </section>
+  </main>
+
   <div id="app-view" hidden>
     <header class="top">
       <div class="top-row">
-        <h1>Trade journal</h1>
-        <button type="button" class="quiet" id="lock">Lock</button>
+        <h1><img src="/icon-192.png" alt="" width="32" height="32">Trade journal</h1>
+        <button type="button" class="secondary" id="lock">Lock</button>
       </div>
-      <div class="tabs" id="people" role="tablist" aria-label="Person"></div>
     </header>
+    <div class="tabs" id="people" role="tablist" aria-label="Person"></div>
 
     <main id="panel" role="tabpanel">
       <p class="message banner" id="load-message" role="alert"></p>

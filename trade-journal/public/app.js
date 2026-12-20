@@ -43,6 +43,8 @@ function say(form, text, good = false) {
   message.classList.toggle('good', good);
 }
 
+class ServerAsleep extends Error {}
+
 async function request(method, url, body) {
   let res;
   try {
@@ -51,8 +53,9 @@ async function request(method, url, body) {
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body && JSON.stringify(body),
     });
-  } catch {
-    throw new Error('Cannot reach the journal. Check your connection and that the server is running.');
+  } catch { /* handled below, like an answer that is not from our server */ }
+  if (!res?.headers.has('X-App')) {
+    throw new ServerAsleep('The server is not answering. Check your connection, wait a minute and try again.');
   }
   if (res.ok) return res;
   const { error } = await res.json().catch(() => ({}));
@@ -68,18 +71,20 @@ async function submit(form, action) {
   try {
     await action();
   } catch (err) {
-    say(form, err.message);
+    // An open dialog stays open so nothing typed in it is lost.
+    if (err instanceof ServerAsleep && !form.closest('dialog')) showServer('asleep');
+    else say(form, err.message);
   } finally {
     buttons.forEach((b) => { b.disabled = false; });
   }
 }
 
 function show(id) {
-  for (const view of ['pin-view', 'reset-view', 'app-view']) $(`#${view}`).hidden = view !== id;
+  for (const view of ['server-view', 'pin-view', 'reset-view', 'app-view']) $(`#${view}`).hidden = view !== id;
   if (id !== 'app-view') {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     state.trades = [];
-    $(`#${id} input`).focus();
+    $(`#${id} :is(input, button)`).focus();
   }
 }
 
@@ -95,7 +100,9 @@ function render() {
   $('#people').replaceChildren(...PEOPLE.map((p) => {
     const { profit } = summarize(state.trades.filter((t) => t.person === p.id && t.date === today()));
     const selected = p.id === state.person;
-    const tab = el('button', { type: 'button', tabIndex: selected ? 0 : -1 }, el('b', { textContent: p.name }), el('small', { textContent: `Today ${signed(profit)}` }));
+    const tab = el('button', { type: 'button', tabIndex: selected ? 0 : -1 },
+      el('span', { className: 'avatar', textContent: p.name[0], ariaHidden: 'true' }),
+      el('span', {}, el('b', { textContent: p.name }), el('small', { textContent: `Today ${signed(profit)}` })));
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', selected);
     tab.setAttribute('aria-controls', 'panel');
@@ -148,6 +155,7 @@ function dayView(trades) {
 function callRow(t) {
   const source = t.newCapital ? `${money(t.newCapital)} new money` : 'Existing money';
   const row = el('button', { type: 'button', className: 'call', title: 'Edit this call' },
+    el('span', { className: `mark ${tone(t.profit)}`, textContent: t.profit > 0 ? '↑' : t.profit < 0 ? '↓' : '–', ariaHidden: 'true' }),
     el('b', { textContent: `${money(t.invested)} invested` }),
     el('strong', { textContent: signed(t.profit), className: tone(t.profit) }),
     el('span', { className: 'hint', textContent: source + (t.note ? `. ${t.note}` : '') }));
@@ -192,12 +200,9 @@ async function load() {
 }
 
 async function refresh() {
-  if ($('#app-view').hidden || document.hidden || $('dialog[open]')) return;
-  try {
-    await load();
-  } catch (err) {
-    $('#load-message').textContent = err.message;
-  }
+  const waiting = !$('#server-view').hidden && !starting;
+  if (document.hidden || $('dialog[open]') || ($('#app-view').hidden && !waiting)) return;
+  await open();
 }
 
 function selectPerson(id) {
@@ -234,6 +239,68 @@ $('#lock').addEventListener('click', async () => {
     $('#load-message').textContent = err.message;
   }
 });
+
+/* ---------- sleeping server ---------- */
+
+const START_LIMIT_MS = 3 * 60 * 1000;
+let starting = false;
+
+/** The free host puts the server to sleep when unused. Any request wakes it, which takes about a minute. */
+async function isAwake(timeoutMs) {
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok && res.headers.has('X-App');
+  } catch {
+    return false;
+  }
+}
+
+function showServer(status) {
+  const [title, text, button] = {
+    asleep: navigator.onLine
+      ? ['The server is asleep', 'It switches off when nobody is using the journal. Your data is safe. Starting it takes about a minute.', 'Start server']
+      : ['You are offline', 'Connect to the internet, then try again.', 'Try again'],
+    checking: ['Opening the journal', 'Connecting to the server…', ''],
+    starting: ['Starting the server', 'This can take about a minute. The journal opens by itself when it is ready.', 'Starting…'],
+    failed: ['The server did not start', 'Check your internet connection and try again. If it keeps failing, the owner can check the service on Render.', 'Try again'],
+  }[status];
+  $('#server-title').textContent = title;
+  $('#server-text').textContent = text;
+  $('#start-server').textContent = button;
+  $('#start-server').hidden = status === 'checking';
+  $('#start-server').disabled = status === 'starting';
+  $('#server-progress').hidden = !['checking', 'starting'].includes(status);
+  $('#server-help').hidden = status !== 'failed';
+  if ($('#server-view').hidden) show('server-view');
+}
+
+async function startServer() {
+  starting = true;
+  showServer('starting');
+  const giveUp = Date.now() + START_LIMIT_MS;
+  let awake = false;
+  while (!awake && Date.now() < giveUp) {
+    awake = await isAwake(20000);
+    if (!awake) await new Promise((resolve) => { setTimeout(resolve, 2000); });
+  }
+  starting = false;
+  if (awake) await open();
+  else showServer('failed');
+}
+
+/** Shows the journal, the PIN screen, or the start button, whichever applies. */
+async function open() {
+  if (!(await isAwake(6000))) return showServer('asleep');
+  if (resetToken) return show('reset-view');
+  try {
+    await load();
+  } catch (err) {
+    if (err instanceof ServerAsleep) showServer('asleep');
+    else if ($('#pin-view').hidden) $('#load-message').textContent = err.message;
+  }
+}
+
+$('#start-server').addEventListener('click', startServer);
 
 /* ---------- add and edit ---------- */
 
@@ -400,6 +467,7 @@ resetForm.addEventListener('submit', (e) => {
     const { pin, again } = resetForm.elements;
     if (pin.value !== again.value) throw new Error('The two PINs do not match.');
     await request('POST', '/pin/reset', { token: resetToken, pin: pin.value });
+    resetToken = '';
     resetForm.reset();
     await load();
   });
@@ -420,12 +488,9 @@ window.addEventListener('hashchange', openResetLink);
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 30000); // picks up what the other person adds
 
-if (!openResetLink()) {
-  load().catch((err) => {
-    if (!$('#pin-view').hidden) return;
-    show('pin-view');
-    say(pinForm, err.message);
-  });
-}
+openResetLink();
+// Only shown when the answer is not almost instant, so a normal start does not flicker.
+const splash = setTimeout(() => { if (!resetToken) showServer('checking'); }, 400);
+open().finally(() => clearTimeout(splash));
 
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
