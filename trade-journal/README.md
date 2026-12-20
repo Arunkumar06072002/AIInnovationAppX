@@ -1,0 +1,43 @@
+# Trade journal
+
+A shared journal for Inita and Arun: every call, the amount invested, and the profit or loss.
+Works as a website and as an installable app.
+
+## Start
+
+```powershell
+npm install
+npm start
+```
+
+Open http://localhost:4500 and enter the PIN. Settings live in `.env` (see `.env.example`).
+
+## How money is counted
+
+- **Existing money**: the call reuses money you already put in, so your own money does not go up.
+- **Existing money + new money**: investing 40,000 when 20,000 is already in counts 20,000 as new.
+- **Invested** adds up every call. **Own money put in** counts only new money.
+
+## PIN
+
+`DEFAULT_PIN` works until the first reset. "Forgot or reset PIN" emails a link to `RESET_EMAIL`;
+opening it is the approval, and lets you choose a new PIN. The link works once, for 30 minutes.
+Sending needs `GMAIL_APP_PASSWORD`. Without it, the link is printed in the server window.
+Changing the PIN signs every device out.
+
+## Use it on phones
+
+- **Same Wi-Fi**: set `HOST=0.0.0.0` in `.env`, restart, and open the "Same Wi-Fi" address it prints.
+  This computer must stay on.
+- **Anywhere**: host it with `render.yaml` and a free MongoDB Atlas database. Render's free plan
+  may block outgoing email; if so, the reset link appears in the Render logs.
+
+To install it as an app, use the browser's "Install app" or "Add to Home screen". Phones only offer
+a full install over https, which hosting gives you; on Wi-Fi you get a home screen shortcut.
+
+## Data
+
+Saved in `data/` on this computer, or in MongoDB when `MONGODB_URI` is set. To back up, copy `data/`.
+
+`npm audit` reports issues in packages used by `exceljs` for reading and unzipping files.
+This app only writes Excel files and never opens uploaded ones.

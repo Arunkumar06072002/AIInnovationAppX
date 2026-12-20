@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trade journal</title>
+  <meta name="theme-color" content="#1e3a34">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="pin-view" class="gate" hidden>
+    <form id="pin-form" class="gate-card">
+      <h1>Trade journal</h1>
+      <label>PIN
+        <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="current-password" required title="4 to 8 digits">
+      </label>
+      <p class="message" role="alert"></p>
+      <button class="primary">Unlock</button>
+      <button type="button" class="link" id="forgot">Forgot or reset PIN</button>
+    </form>
+  </main>
+
+  <main id="reset-view" class="gate" hidden>
+    <form id="reset-form" class="gate-card">
+      <h1>Choose a new PIN</h1>
+      <label>New PIN
+        <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="new-password" required title="4 to 8 digits">
+      </label>
+      <label>New PIN again
+        <input name="again" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" autocomplete="new-password" required title="4 to 8 digits">
+      </label>
+      <p class="hint">4 to 8 digits. Everyone will need the new PIN on every device.</p>
+      <p class="message" role="alert"></p>
+      <button class="primary">Change PIN</button>
+    </form>
+  </main>
+
+  <div id="app-view" hidden>
+    <header class="top">
+      <div class="top-row">
+        <h1>Trade journal</h1>
+        <button type="button" class="quiet" id="lock">Lock</button>
+      </div>
+      <div class="tabs" id="people" role="tablist" aria-label="Person"></div>
+    </header>
+
+    <main id="panel" role="tabpanel">
+      <p class="message banner" id="load-message" role="alert"></p>
+
+      <section class="today" aria-labelledby="today-label">
+        <div>
+          <h2 id="today-label"></h2>
+          <p class="figure" id="today-profit"></p>
+          <p class="hint" id="today-detail"></p>
+        </div>
+        <button type="button" class="primary" id="add">Add call</button>
+      </section>
+
+      <dl class="money" id="money"></dl>
+
+      <div class="toolbar">
+        <div class="segments" id="views" role="group" aria-label="View">
+          <button type="button" data-view="day">Day wise</button>
+          <button type="button" data-view="month">Month wise</button>
+          <button type="button" data-view="total">Total</button>
+        </div>
+        <select id="month" aria-label="Month"></select>
+        <button type="button" class="secondary" id="export">Export</button>
+      </div>
+
+      <section id="report" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <dialog id="trade-dialog" aria-labelledby="trade-title">
+    <form id="trade-form">
+      <h2 id="trade-title"></h2>
+      <label>Date <input name="date" type="date" min="2000-01-01" max="2099-12-31" required></label>
+      <label>Invested amount (₹)
+        <input name="invested" inputmode="decimal" required autocomplete="off" placeholder="20000">
+      </label>
+
+      <fieldset>
+        <legend>Where is this money from?</legend>
+        <label class="choice"><input type="radio" name="source" value="existing"> <span>Existing money <small id="available"></small></span></label>
+        <label class="choice"><input type="radio" name="source" value="add"> <span>Existing money + new money</span></label>
+        <label id="new-money">New money added (₹)
+          <input name="newCapital" inputmode="decimal" autocomplete="off">
+        </label>
+        <p class="hint" id="source-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Result</legend>
+        <div class="pair">
+          <div class="segments">
+            <label><input type="radio" name="outcome" value="profit"> <span>Profit</span></label>
+            <label><input type="radio" name="outcome" value="loss"> <span>Loss</span></label>
+          </div>
+          <input name="result" inputmode="decimal" required autocomplete="off" aria-label="Profit or loss amount in rupees" placeholder="4000">
+        </div>
+      </fieldset>
+
+      <label>Note <input name="note" maxlength="300" autocomplete="off" placeholder="Optional"></label>
+      <p class="message" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="danger" id="delete">Delete</button>
+        <button type="button" class="secondary" data-close>Cancel</button>
+        <button class="primary" id="save">Save call</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form id="export-form">
+      <h2 id="export-title">Export</h2>
+      <label>Whose calls <select name="person"></select></label>
+      <label>Period <select name="month"></select></label>
+      <p class="hint">Includes the total, month wise, day wise and every call.</p>
+      <p class="message" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="secondary" data-close>Cancel</button>
+        <button class="primary" value="xlsx">Excel</button>
+        <button class="primary" value="pdf">PDF</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

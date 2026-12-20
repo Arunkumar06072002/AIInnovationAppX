@@ -1,0 +1,27 @@
+# Hosts the trade journal on Render's free plan so both phones can reach it anywhere.
+# In Render choose New > Blueprint, pick the repository, and set the
+# Blueprint path to trade-journal/render.yaml.
+services:
+  - type: web
+    name: trade-journal
+    runtime: node
+    plan: free
+    rootDir: trade-journal
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /manifest.webmanifest
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "22"
+      # Render asks for these when you create the service.
+      - key: DEFAULT_PIN
+        sync: false
+      - key: RESET_EMAIL
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      # Free Render disks are wiped on restart, so trades must live in MongoDB.
+      - key: MONGODB_URI
+        sync: false

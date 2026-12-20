@@ -1,0 +1,22 @@
+{
+  "name": "trade-journal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared call, investment and profit journal for two traders",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "mongodb": "^7.10.1",
+    "nodemailer": "^10.6.8"
+  }
+}
