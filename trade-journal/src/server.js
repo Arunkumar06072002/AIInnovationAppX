@@ -15,7 +15,7 @@ const { DEFAULT_PIN, EMAILJS_PRIVATE_KEY, HOST = '127.0.0.1', MONGODB_URI, RENDE
 const EMAILJS = {
   serviceId: 'service_lzr7wyb',
   templateId: 'template_portfolio_notify',
-  publicKey: 'zNEjjbEeGuEaBGY8K',
+  publicKey: 'dbX8YL23XImoJpbdb',
   privateKey: EMAILJS_PRIVATE_KEY?.trim(),
 };
 const port = Number(process.env.PORT) || 4500;
