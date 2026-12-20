@@ -45,7 +45,7 @@ function createLimiter(max, windowMs) {
   };
 }
 
-/** sendResetLink(link, token) resolves to 'email' or 'console', depending on where the link went. */
+/** sendResetLink(link) resolves to 'email' or 'console', depending on where the link went. */
 export async function createAuth(store, { defaultPin, publicUrl, sendResetLink }) {
   let settings = await store.getSettings();
   const save = async (next) => {
@@ -110,7 +110,7 @@ export async function createAuth(store, { defaultPin, publicUrl, sendResetLink }
       await save({ ...settings, reset: { hash: hashToken(token), expires: Date.now() + RESET_MS } });
       // After # so the token never reaches server logs. publicUrl is fixed by the owner
       // because a link built from the request could be pointed at someone else's site.
-      const sentTo = await sendResetLink(`${publicUrl}/#reset=${token}`, token);
+      const sentTo = await sendResetLink(`${publicUrl}/#reset=${token}`);
       res.json({ sentTo });
     },
 

@@ -160,32 +160,31 @@ test('repeated wrong PINs are locked out', async () => {
   assert.equal(last.status, 429);
 });
 
-test('the reset code is emailed, or the link is logged when that fails', async (t) => {
+test('the reset link is emailed, or logged when that fails', async (t) => {
   const logged = [];
   t.mock.method(console, 'log', (text) => logged.push(text));
   t.mock.method(console, 'error', () => {});
   const sent = [];
-  const sender = (answer, emailjs = { serviceId: 's', templateId: 't', publicKey: 'p', privateKey: 'k' }) => createResetSender({
-    emailjs,
+  const sender = (answer, apiKey = ' key ') => createResetSender({
+    email: 'owner@journal.test',
+    apiKey,
     fetch: async (url, options) => { sent.push({ url, ...options }); return answer(); },
   });
-  const args = ['http://journal.test/#reset=abc', 'abc'];
+  const link = 'http://journal.test/#reset=abc';
 
-  assert.equal(await sender(() => new Response('OK'))(...args), 'email');
-  assert.equal(sent[0].url, 'https://api.emailjs.com/api/v1.0/email/send');
-  const { template_params: params, ...account } = JSON.parse(sent[0].body);
-  assert.deepEqual(account, { service_id: 's', template_id: 't', user_id: 'p', accessToken: 'k' });
-  assert.equal(params.is_pin_reset, true);
-  assert.equal(params.reset_token, 'abc');
-  assert.equal(params.page_url, args[0]);
-  assert.ok(params.message.includes(args[0]));
+  assert.equal(await sender(() => Response.json({ id: '1' }))(link), 'email');
+  assert.equal(sent[0].url, 'https://api.resend.com/emails');
+  assert.equal(sent[0].headers.Authorization, 'Bearer key');
+  const mail = JSON.parse(sent[0].body);
+  assert.deepEqual(mail.to, ['owner@journal.test']);
+  assert.ok(mail.text.includes(link) && mail.html.includes(link));
   assert.equal(logged.length, 0, 'a link that was emailed is not logged');
 
-  assert.equal(await sender(() => new Response('no', { status: 403 }))(...args), 'console');
-  assert.equal(await sender(() => { throw new Error('offline'); })(...args), 'console');
+  assert.equal(await sender(() => Response.json({ message: 'no' }, { status: 403 }))(link), 'console');
+  assert.equal(await sender(() => { throw new Error('offline'); })(link), 'console');
   assert.equal(logged.length, 2);
-  assert.equal(await sender(() => new Response('OK'), null)(...args), 'console');
-  assert.equal(sent.length, 3, 'nothing is sent when email is off');
+  assert.equal(await sender(() => Response.json({}), '')(link), 'console');
+  assert.equal(sent.length, 3, 'nothing is sent without a key');
 });
 
 // Run with TEST_MONGODB_URI pointing at an empty throwaway database server.

@@ -20,15 +20,10 @@ Open http://localhost:4500 and enter the PIN. Settings live in `.env` (see `.env
 
 ## PIN
 
-`DEFAULT_PIN` works until the first reset. "Forgot or reset PIN" emails a link to the owner;
+`DEFAULT_PIN` works until the first reset. "Forgot or reset PIN" emails a link to `RESET_EMAIL`;
 opening it is the approval, and lets you choose a new PIN. The link works once, for 30 minutes.
-The hosted site sends it through EmailJS with the notification template of the portfolio's contact form.
-`email-templates/emailjs-notification.html` is a version with its own design for PIN resets; to use it,
-paste it into that template, with the subject
-`{{title}}{{^title}}New portfolio message from {{from_name}}{{/title}}` and the sender name
-`{{sender}}{{^sender}}Portfolio{{/sender}}`. The app already sends the values for both versions. The
-EmailJS account must be set to Hybrid (Account > Security), and Render needs its private key in
-`EMAILJS_PRIVATE_KEY`. Without the key, if sending fails, or on a local copy, the link is printed in the server log (the Logs page on Render).
+Sending needs `RESEND_API_KEY`, a free key from a Resend account opened with the same address. Without
+it, or if sending fails, the link is printed in the server window (the Logs page on Render).
 Changing the PIN signs every device out.
 
 ## Use it on phones
@@ -36,7 +31,7 @@ Changing the PIN signs every device out.
 - **Same Wi-Fi**: set `HOST=0.0.0.0` in `.env`, restart, and open the "Same Wi-Fi" address it prints.
   This computer must stay on.
 - **Anywhere**: host it with `render.yaml` and a free MongoDB Atlas database. Render's free plan
-  blocks normal email (SMTP), which is why the app sends through EmailJS's web API.
+  blocks normal email (SMTP), which is why the app sends through Resend's web API.
 
 To install it as an app, use the browser's "Install app" or "Add to Home screen". Phones only offer
 a full install over https, which hosting gives you; on Wi-Fi you get a home screen shortcut.

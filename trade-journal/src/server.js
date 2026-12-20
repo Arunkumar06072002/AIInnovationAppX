@@ -10,14 +10,7 @@ const root = path.join(import.meta.dirname, '..');
 const envFile = path.join(root, '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-const { DEFAULT_PIN, EMAILJS_PRIVATE_KEY, HOST = '127.0.0.1', MONGODB_URI, RENDER } = process.env;
-// Same EmailJS account as the portfolio site. The IDs are public by design; only the private key is secret.
-const EMAILJS = {
-  serviceId: 'service_lzr7wyb',
-  templateId: 'template_portfolio_notify',
-  publicKey: 'dbX8YL23XImoJpbdb',
-  privateKey: EMAILJS_PRIVATE_KEY?.trim(),
-};
+const { DEFAULT_PIN, RESET_EMAIL, RESEND_API_KEY, HOST = '127.0.0.1', MONGODB_URI, RENDER } = process.env;
 const port = Number(process.env.PORT) || 4500;
 
 function stop(message) {
@@ -43,16 +36,15 @@ const store = MONGODB_URI ? await openMongoStore(MONGODB_URI) : await openFileSt
 const auth = await createAuth(store, {
   defaultPin: DEFAULT_PIN,
   publicUrl,
-  // The email template links to the live site, so a local copy prints its links instead.
-  sendResetLink: createResetSender({ emailjs: RENDER && EMAILJS.privateKey ? EMAILJS : null }),
+  sendResetLink: createResetSender({ email: RESET_EMAIL, apiKey: RESEND_API_KEY }),
 }).catch((err) => stop(err.message));
 
 const server = createApp(store, auth, { behindProxy: Boolean(RENDER) }).listen(port, HOST, (err) => {
   if (err) stop(`Could not start on port ${port}: ${err.message}`);
   console.log(`AI Day Wallet: ${localUrl}`);
   if (!onlyThisComputer && !RENDER) for (const url of wifiUrls) console.log(`Same Wi-Fi:    ${url}`);
-  if (!RENDER || !EMAILJS.privateKey) {
-    console.log('PIN reset links are printed here. Emailing them needs the hosted site and EMAILJS_PRIVATE_KEY.');
+  if (!RESET_EMAIL || !RESEND_API_KEY) {
+    console.log('Email is not set up, so PIN reset links will be printed here.');
   }
 });
 

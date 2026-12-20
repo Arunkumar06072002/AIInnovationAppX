@@ -18,7 +18,9 @@ services:
       # Render asks for these when you create the service.
       - key: DEFAULT_PIN
         sync: false
-      - key: EMAILJS_PRIVATE_KEY
+      - key: RESET_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
       # Free Render disks are wiped on restart, so trades must live in MongoDB.
       - key: MONGODB_URI
