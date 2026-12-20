@@ -528,7 +528,7 @@ $('#forgot').addEventListener('click', () => {
     const { sentTo } = await (await request('POST', '/pin/forgot')).json();
     say(pinForm, sentTo === 'email'
       ? "An approval email was sent to the owner. Open its link to choose a new PIN."
-      : 'The email could not be sent, so the approval link is in the server's log.', true);
+      : 'The email could not be sent, so the approval link is in the server log.', true);
   });
 });
 resetForm.addEventListener('submit', (e) => {

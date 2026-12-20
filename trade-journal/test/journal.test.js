@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -185,6 +186,17 @@ test('the reset link is emailed, or logged when that fails', async (t) => {
   assert.equal(logged.length, 2);
   assert.equal(await sender(() => Response.json({}), '')(link), 'console');
   assert.equal(sent.length, 3, 'nothing is sent without a key');
+});
+
+test('browser scripts have no syntax errors', async () => {
+  const dir = path.join(import.meta.dirname, '../public');
+  for (const name of (await readdir(dir)).filter((file) => file.endsWith('.js'))) {
+    // Read as a module from stdin, the way the page loads them.
+    const { status, stderr } = spawnSync(process.execPath, ['--input-type=module', '--check', '-'], {
+      input: await readFile(path.join(dir, name)), encoding: 'utf8',
+    });
+    assert.equal(status, 0, `${name}: ${stderr}`);
+  }
 });
 
 // Run with TEST_MONGODB_URI pointing at an empty throwaway database server.
